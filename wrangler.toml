@@ -1,4 +1,4 @@
-name = "contact-form-worker"
+name = "homesite-worker"
 main = "src/index.js"
 compatibility_date = "2024-07-24"
 workers_dev = true
