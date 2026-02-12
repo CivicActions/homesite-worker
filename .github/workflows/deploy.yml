@@ -1,0 +1,34 @@
+name: ☁️ Deployment
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    name: Deploy ☁️👷
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+          secrets: |
+            FROM_EMAIL
+            DESTINATION_EMAIL
+            CLOUDFLARE_TURNSTILE_SECRET_KEY
+
+        env:
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
+          DESTINATION_EMAIL: ${{ secrets.DESTINATION_EMAIL }}
+          CLOUDFLARE_TURNSTILE_SECRET_KEY: ${{ secrets.CLOUDFLARE_TURNSTILE_SECRET_KEY }}

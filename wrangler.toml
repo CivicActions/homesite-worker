@@ -1,0 +1,20 @@
+name = "contact-form-worker"
+main = "src/index.js"
+compatibility_date = "2024-07-24"
+workers_dev = true
+node_compat = true
+
+routes = [
+  { pattern = "*.civicactions.com/api/contact", zone_name = "civicactions.com" }
+]
+
+# Email binding
+send_email = [
+  { type = "send_email", name = "SEB" }
+]
+
+
+# Workers logs
+[observability]
+  enabled = true
+  head_sampling_rate = 1

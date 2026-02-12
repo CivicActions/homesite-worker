@@ -14,20 +14,38 @@
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
 	 */
-	// "placement": {  "mode": "smart" }
+	"placement": {  "mode": "smart" }
+	"routes": [
+		{
+			"pattern": "civicactions.com/api/*",
+			"zone_id": "27f0b1bb106acb8b9f4a75c818db5905"
+		}
+	],
 	/**
 	 * Bindings
 	 * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
 	 * databases, object storage, AI inference, real-time communication and more.
 	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
 	 */
+	"send_email": [
+		{
+			"name": "EMAIL",
+			"allowed_destination_addresses": [
+				"contact@civicactions.com"
+			],
+			"allowed_sender_addresses": [
+				"noreply@civicactions.com"
+			]
+		}
+	],
 	/**
 	 * Environment Variables
 	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
 	 * Note: Use secrets to store sensitive data.
 	 * https://developers.cloudflare.com/workers/configuration/secrets/
 	 */
-	// "vars": {  "MY_VARIABLE": "production_value" }
+	 "vars":
+	 	{  "CONTACT_FROM": "noreply@civicactions.com" }
 	/**
 	 * Static Assets
 	 * https://developers.cloudflare.com/workers/static-assets/binding/

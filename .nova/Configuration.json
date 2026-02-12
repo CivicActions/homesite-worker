@@ -1,0 +1,7 @@
+{
+  "workspace.art_style" : 0,
+  "workspace.name" : "Homesite Cloudflare Worker",
+  "index.ignored_file_patterns" : [
+    "node_modules"
+  ]
+}
