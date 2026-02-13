@@ -1,10 +1,7 @@
 import { EmailMessage } from "cloudflare:email";
 
 /*
- * Validate allowed origins:
- *  - https://civicactions.com
- *  - Firebase preview URLs matching:
- *      ca-it-prod-home-5918--pr###-*.web.app
+ * Validate allowed origins
  */
 
 function isAllowedOrigin(origin) {
@@ -13,15 +10,12 @@ function isAllowedOrigin(origin) {
   try {
 	const url = new URL(origin);
 
-	// Must be HTTPS
 	if (url.protocol !== "https:") return false;
 
-	// Production domain
 	if (url.origin === "https://civicactions.com") {
 	  return true;
 	}
 
-	// Firebase preview deployments
 	const firebasePreviewPattern =
 	  /^ca-it-prod-home-5918--pr\d+-[a-z0-9-]+\.web\.app$/i;
 
@@ -39,7 +33,7 @@ function isAllowedOrigin(origin) {
 }
 
 /*
- * Verify Cloudflare Turnstile token
+ * Turnstile verify
  */
 
 async function verifyTurnstileToken(secret, token) {
@@ -63,57 +57,52 @@ async function verifyTurnstileToken(secret, token) {
   return verifyResult.success;
 }
 
-/*
- * Worker entry
- */
-
 export default {
   async fetch(request, env) {
+
 	const url = new URL(request.url);
 	const origin = request.headers.get("Origin");
 
-	console.log(`Received request from origin: ${origin}`);
+	console.log("Incoming request:", {
+	  method: request.method,
+	  path: url.pathname,
+	  origin
+	});
 
 	/*
-	 * Handle CORS preflight
+	 * CORS preflight
 	 */
 
 	if (request.method === "OPTIONS") {
-	  const responseHeaders = new Headers();
 
-	  responseHeaders.set(
+	  const headers = new Headers();
+
+	  headers.set(
 		"Access-Control-Allow-Origin",
 		isAllowedOrigin(origin) ? origin : ""
 	  );
 
-	  responseHeaders.set(
-		"Access-Control-Allow-Methods",
-		"POST, OPTIONS"
-	  );
+	  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+	  headers.set("Access-Control-Allow-Headers", "Content-Type");
 
-	  responseHeaders.set(
-		"Access-Control-Allow-Headers",
-		"Content-Type"
-	  );
-
-	  return new Response(null, {
-		headers: responseHeaders,
-		status: 204,
-	  });
+	  return new Response(null, { status: 204, headers });
 	}
 
 	/*
-	 * Handle contact form POST
+	 * Contact POST
 	 */
 
 	if (request.method === "POST" && url.pathname === "/api/contact") {
 
 	  if (!isAllowedOrigin(origin)) {
-		console.warn(`Origin not allowed: ${origin}`);
+		console.warn("Blocked origin:", origin);
 		return new Response("Origin not allowed", { status: 403 });
 	  }
 
 	  try {
+
+		const payload = await request.json();
+		console.log("Payload received:", payload);
 
 		const {
 		  name,
@@ -121,9 +110,9 @@ export default {
 		  company,
 		  message,
 		  "cf-turnstile-response": turnstileResponse,
-		} = await request.json();
+		} = payload;
 
-		if (!name || !email || !company || !message || !turnstileResponse) {
+		if (!name || !email || !message || !turnstileResponse) {
 		  console.error("Missing required fields");
 		  return new Response("Missing required fields", { status: 400 });
 		}
@@ -137,51 +126,35 @@ export default {
 		  turnstileResponse
 		);
 
+		console.log("Turnstile success:", turnstileSuccess);
+
 		if (!turnstileSuccess) {
-		  console.warn("Invalid Turnstile token");
+		  console.warn("Turnstile failed");
 		  return new Response("Invalid Turnstile token", { status: 403 });
 		}
 
 		/*
-		 * Cloudflare geo metadata
+		 * Build email
 		 */
 
 		const ip = request.headers.get("cf-connecting-ip");
-		const country = request.cf?.country || "N/A";
-		const region = request.cf?.region || "N/A";
-		const city = request.cf?.city || "N/A";
-		const timezone = request.cf?.timezone || "N/A";
-
-		/*
-		 * Email body
-		 */
 
 		const messageContent = `Name: ${name}
 Email: ${email}
 Company: ${company}
 Message: ${message}
+IP: ${ip}`;
 
-IP Address: ${ip}
-Country: ${country}
-Region: ${region}
-City: ${city}
-Timezone: ${timezone}`;
-
-		/*
-		 * REQUIRED RFC822 headers
-		 */
-
-		const messageId = `<${crypto.randomUUID()}@civicactions.com>`;
-		const date = new Date().toUTCString();
-
-		const rawEmail = `Message-ID: ${messageId}
-Date: ${date}
-Subject: Homesite Contact Form Submission from ${name}
+		const rawEmail = `Subject: Homesite Contact Form Submission from ${name}
 From: CivicActions.com <${env.FROM_EMAIL}>
 To: ${env.DESTINATION_EMAIL}
 Content-Type: text/plain; charset=utf-8
 
 ${messageContent}`;
+
+		console.log("Email prepared. Attempting send...");
+		console.log("FROM:", env.FROM_EMAIL);
+		console.log("TO:", env.DESTINATION_EMAIL);
 
 		const emailMessage = new EmailMessage(
 		  env.FROM_EMAIL,
@@ -191,25 +164,22 @@ ${messageContent}`;
 
 		await env.SEB.send(emailMessage);
 
-		const responseHeaders = new Headers();
-		responseHeaders.set(
-		  "Access-Control-Allow-Origin",
-		  origin
-		);
+		console.log("EMAIL SEND SUCCESS");
+
+		const headers = new Headers();
+		headers.set("Access-Control-Allow-Origin", origin);
 
 		return new Response("Form submission successful", {
-		  headers: responseHeaders,
 		  status: 200,
+		  headers
 		});
 
 	  } catch (error) {
 
-		console.error(`Error occurred: ${error.message}`);
-		console.error(error.stack);
+		console.error("EMAIL SEND FAILED");
+		console.error(error);
 
-		return new Response(`Error: ${error.message}`, {
-		  status: 500,
-		});
+		return new Response(error.message, { status: 500 });
 	  }
 	}
 
