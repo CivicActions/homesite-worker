@@ -33,7 +33,6 @@ function isAllowedOrigin(origin) {
 	}
 
 	return false;
-
   } catch {
 	return false;
   }
@@ -70,7 +69,6 @@ async function verifyTurnstileToken(secret, token) {
 
 export default {
   async fetch(request, env) {
-
 	const url = new URL(request.url);
 	const origin = request.headers.get("Origin");
 
@@ -81,12 +79,11 @@ export default {
 	 */
 
 	if (request.method === "OPTIONS") {
-
 	  const responseHeaders = new Headers();
 
 	  responseHeaders.set(
 		"Access-Control-Allow-Origin",
-		isAllowedOrigin(origin) ? origin : "null"
+		isAllowedOrigin(origin) ? origin : ""
 	  );
 
 	  responseHeaders.set(
@@ -171,11 +168,16 @@ City: ${city}
 Timezone: ${timezone}`;
 
 		/*
-		 * Plain text RFC822 email
+		 * REQUIRED RFC822 headers
 		 */
 
-		const rawEmail = `Subject: DKAN Contact Form Submission from ${name}
-From: CivicLabs <${env.FROM_EMAIL}>
+		const messageId = `<${crypto.randomUUID()}@civicactions.com>`;
+		const date = new Date().toUTCString();
+
+		const rawEmail = `Message-ID: ${messageId}
+Date: ${date}
+Subject: Homesite Contact Form Submission from ${name}
+From: CivicActions.com <${env.FROM_EMAIL}>
 To: ${env.DESTINATION_EMAIL}
 Content-Type: text/plain; charset=utf-8
 
