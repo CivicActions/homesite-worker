@@ -148,7 +148,7 @@ export default {
 		  turnstileResponse
 		});
 
-		if (!name || !email || !company || !message || !turnstileResponse) {
+		if (!name || !email || !message || !turnstileResponse) {
 		  console.error("Missing required fields");
 		  return new Response("Missing required fields", { status: 400 });
 		}
@@ -193,7 +193,7 @@ export default {
 
 		const messageContent = `Name: ${name}
 Email: ${email}
-Company: ${company}
+Company: ${company || "N/A"}
 Message: ${message}
 
 IP Address: ${ip}
